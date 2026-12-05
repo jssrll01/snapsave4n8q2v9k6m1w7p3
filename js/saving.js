@@ -1,0 +1,65 @@
+// Upload queue + saving bar (slim top bar + bottom sheet). Blobs are released as soon as they are saved.
+import { html, useState, useEffect, useRef, cx, Icon, Button, toast } from './ui.js';
+import { registerOverlay } from './router.js';
+import * as store from './store.js';
+import * as drive from './drive.js';
+
+let items = [], uid = 0, running = false;
+const subs = new Set();
+const emit = () => subs.forEach(f => f(items));
+const patch = (id, p) => { items = items.map(i => (i.id === id ? { ...i, ...p } : i)); emit(); };
+export const getUploads = () => items;
+export const onUploads = f => (subs.add(f), () => subs.delete(f));
+export function enqueueUpload(blob, name, cb = {}) {
+  const id = ++uid;
+  items = [...items, { id, name, size: blob.size, blob, state: 'queued', pct: 0, speed: 0, error: '', cb }];
+  emit(); pump(); return id;
+}
+export const retryUpload = id => { patch(id, { state: 'queued', error: '' }); pump(); };
+export const dismissUpload = id => { items = items.filter(i => i.id !== id); emit(); };
+async function pump() {
+  if (running) return;
+  running = true;
+  for (let it; (it = items.find(i => i.state === 'queued'));) {
+    patch(it.id, { state: 'preparing', pct: 0, error: '' });
+    try {
+      if (!store.isSetupComplete()) throw new drive.DriveError('config');
+      await drive.ensureToken();
+      const t0 = performance.now();
+      patch(it.id, { state: 'uploading' });
+      await drive.uploadBlob(it.blob, it.name, (l, tot) => { const s = (performance.now() - t0) / 1000; patch(it.id, { pct: Math.min(99, Math.round(l / tot * 100)), speed: s > .2 ? l / s : 0 }); });
+      patch(it.id, { state: 'saved', pct: 100, blob: null, speed: 0 });
+      toast('Saved to Drive ✓', 'ok', 1800);
+      if (it.cb.onDone) it.cb.onDone();
+      setTimeout(() => dismissUpload(it.id), 3200);
+    } catch (e) {
+      patch(it.id, { state: 'failed', error: drive.friendly(e) });
+      if (it.cb.onFail) it.cb.onFail(e);
+    }
+  }
+  running = false;
+}
+const fmt = b => (b > 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : Math.max(1, Math.round(b / 1024)) + ' KB/s');
+const Row = ({ i }) => {
+  const lab = { queued: 'Waiting…', preparing: 'Preparing…', uploading: `Uploading · ${i.pct}%` + (i.speed ? ' · ' + fmt(i.speed) : ''), saved: 'Saved ✓', failed: 'Failed ↻ · ' + i.error }[i.state];
+  return html`<div className=${cx('sv-row', 'is-' + i.state)}>
+    <div className="sv-ico"><${Icon} n=${i.state === 'saved' ? 'check' : 'cloud'} size=${20} /></div>
+    <div className="sv-main"><div className="sv-name">${i.name}</div><div className="sv-meta">${lab}</div>
+      <div className="sv-track"><i style=${{ transform: `scaleX(${i.pct / 100})` }} /></div></div>
+    ${i.state === 'failed' && html`<${Button} variant="soft" icon="retry" label="Retry upload" onClick=${() => retryUpload(i.id)}>Retry<//>`}
+    ${i.state === 'failed' && html`<${Button} variant="ghost" icon="x" label="Dismiss" onClick=${() => dismissUpload(i.id)} />`}
+  </div>`;
+};
+function SavingBar() {
+  const [list, setList] = useState(items), last = useRef(list);
+  useEffect(() => onUploads(setList), []);
+  if (list.length) last.current = list;
+  const open = list.length > 0, busy = list.some(i => ['queued', 'preparing', 'uploading'].includes(i.state));
+  const avg = open ? list.reduce((a, i) => a + i.pct, 0) / list.length / 100 : 0;
+  useEffect(() => { document.body.classList.toggle('sv-open', open); }, [open]);
+  return html`<div className="sv">
+    <div className=${cx('sv-top', busy && 'on')} aria-hidden="true"><i style=${{ transform: `scaleX(${avg})` }} /></div>
+    <section className=${cx('sv-sheet', open && 'open')} role="status" aria-live="polite" aria-label="Uploads">${last.current.map(i => html`<${Row} key=${i.id} i=${i} />`)}</section>
+  </div>`;
+}
+registerOverlay(SavingBar);
