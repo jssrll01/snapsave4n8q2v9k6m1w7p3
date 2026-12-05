@@ -27,3 +27,13 @@
 .is-saved .sv-meta,.is-saved .sv-ico{color:var(--ok)}.is-saved .sv-track i{background:var(--ok)}.is-failed .sv-meta,.is-failed .sv-ico{color:var(--err)}.is-failed .sv-track i{background:var(--err)}
 .is-preparing .sv-track i,.is-queued .sv-track i{width:30%;transform:none;animation:ind 1s ease-in-out infinite alternate}@keyframes ind{to{transform:translateX(230%)}}
 .sv-row .btn{min-height:40px;padding:0 14px}.sv-row .btn-icon{width:40px;padding:0}
+
+/* sv-top-card */
+.sv-sheet{top:calc(var(--sat) + 82px);bottom:auto;max-height:none;overflow:visible;padding:8px 10px;gap:6px;transform:translate(-50%,-12px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .3s var(--ease),opacity .25s,visibility 0s linear .3s}
+.sv-sheet.open{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s var(--ease),opacity .25s,visibility 0s}
+.sv-sheet button,.sv-sheet a{pointer-events:auto}
+.sv-row .sv-ico{width:34px;height:34px}
+.sv-more{font-size:12px;color:var(--muted);text-align:center}
+.toasts .toast{pointer-events:none}
+.toasts .toast .toast-act{pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.sv-sheet,.sv-sheet.open{transition:none}}

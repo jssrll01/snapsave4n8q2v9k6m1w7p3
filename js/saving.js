@@ -56,10 +56,11 @@ function SavingBar() {
   if (list.length) last.current = list;
   const open = list.length > 0, busy = list.some(i => ['queued', 'preparing', 'uploading'].includes(i.state));
   const avg = open ? list.reduce((a, i) => a + i.pct, 0) / list.length / 100 : 0;
+  const cur = last.current, lead = cur.find(i => i.state === 'failed') || cur.find(i => ['queued', 'preparing', 'uploading'].includes(i.state)) || cur[0], more = cur.length - 1;
   useEffect(() => { document.body.classList.toggle('sv-open', open); }, [open]);
   return html`<div className="sv">
     <div className=${cx('sv-top', busy && 'on')} aria-hidden="true"><i style=${{ transform: `scaleX(${avg})` }} /></div>
-    <section className=${cx('sv-sheet', open && 'open')} role="status" aria-live="polite" aria-label="Uploads">${last.current.map(i => html`<${Row} key=${i.id} i=${i} />`)}</section>
+    <section className=${cx('sv-sheet', open && 'open')} role="status" aria-live="polite" aria-label="Uploads">${lead && html`<${Row} key=${lead.id} i=${lead} />`}${more > 0 && html`<div className="sv-more">+${more} more in the queue</div>`}</section>
   </div>`;
 }
 registerOverlay(SavingBar);
