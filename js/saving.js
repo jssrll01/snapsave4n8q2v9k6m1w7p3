@@ -64,3 +64,23 @@ function SavingBar() {
   </div>`;
 }
 registerOverlay(SavingBar);
+
+/* sc-guard */
+const stop = e => e.preventDefault();
+const typing = t => !!(t && t.closest && t.closest('input,textarea,[contenteditable="true"]'));
+const hard = { capture: true, passive: false };
+['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, stop, hard));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, hard);
+window.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, hard);
+['contextmenu', 'selectstart', 'dragstart'].forEach(n => document.addEventListener(n, e => {
+  const t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+  if (!typing(t)) e.preventDefault();
+}, true));
+window.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  const fkey = /^F([1-9]|1[0-2])$/.test(e.key);
+  const dev = mod && (e.shiftKey || e.altKey) && ['KeyI', 'KeyJ', 'KeyC', 'KeyK'].includes(e.code);
+  const src = mod && e.code === 'KeyU';
+  const zoom = mod && ['Equal', 'Minus', 'Digit0', 'NumpadAdd', 'NumpadSubtract', 'Numpad0'].includes(e.code);
+  if (fkey || dev || src || zoom) { e.preventDefault(); e.stopPropagation(); }
+}, true);

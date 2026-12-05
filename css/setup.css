@@ -37,3 +37,8 @@
 .toasts .toast{pointer-events:none}
 .toasts .toast .toast-act{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.sv-sheet,.sv-sheet.open{transition:none}}
+
+/* sc-guard */
+html,body{touch-action:pan-x pan-y}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],[contenteditable="true"] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
