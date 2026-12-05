@@ -1,4 +1,4 @@
-const V = 'snapcloud-shell-v2';
+const V = 'snapcloud-shell-v3';
 const MODS = ['app', 'router', 'ui', 'store', 'drive', 'camera', 'editor', 'saving', 'setup', 'settings', 'studio'];
 const SHELL = ['', 'index.html', 'offline.html', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'css/app.css', 'css/setup.css', 'css/camera.css', 'css/studio.css',
